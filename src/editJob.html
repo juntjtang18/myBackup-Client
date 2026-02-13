@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Job</title>
+    <script src="../node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <h1>Edit Backup Job</h1>
+    <form id="edit-job-form">
+        <div>
+            <label for="jobName">Job Name</label>
+            <input type="text" id="jobName" required>
+        </div>
+        <div>
+            <label for="sourceDirectory">Source Directory</label>
+            <input type="text" id="sourceDirectory" required>
+        </div>
+        <div>
+            <label for="destinationDirectory">Destination Directory</label>
+            <input type="text" id="destinationDirectory" required>
+        </div>
+        <div>
+            <label for="isOneTime">Is One-Time</label>
+            <input type="checkbox" id="isOneTime">
+        </div>
+        <div id="cronField" style="display: none;">
+            <label for="cronExpression">Cron Expression (for scheduled jobs)</label>
+            <input type="text" id="cronExpression">
+        </div>
+        <button type="submit">Update Job</button>
+    </form>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const jobId = urlParams.get('jobId');
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const response = await fetch(`http://localhost:8080/api/backup/job/${jobId}`);
+            const job = await response.json();
+
+            document.getElementById('jobName').value = job.jobName;
+            document.getElementById('sourceDirectory').value = job.sourceDirectory;
+            document.getElementById('destinationDirectory').value = job.destinationDirectory;
+            document.getElementById('isOneTime').checked = job.isOneTime;
+
+            if (!job.isOneTime) {
+                document.getElementById('cronExpression').value = job.cronExpression;
+                document.getElementById('cronField').style.display = 'block';
+            }
+        });
+
+        document.getElementById('isOneTime').addEventListener('change', function() {
+            const cronField = document.getElementById('cronField');
+            cronField.style.display = this.checked ? 'none' : 'block';
+        });
+
+        document.getElementById('edit-job-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const jobName = document.getElementById('jobName').value;
+            const sourceDirectory = document.getElementById('sourceDirectory').value;
+            const destinationDirectory = document.getElementById('destinationDirectory').value;
+            const isOneTime = document.getElementById('isOneTime').checked;
+            const cronExpression = isOneTime ? '' : document.getElementById('cronExpression').value;
+
+            const jobData = {
+                jobName,
+                sourceDirectory,
+                destinationDirectory,
+                cronExpression
+            };
+
+            await fetch(`http://localhost:8080/api/backup/job/${jobId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(jobData)
+            });
+
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

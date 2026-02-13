@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backup Jobs</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container my-4">
+        <h1 class="mb-4">Backup Jobs</h1>
+
+        <!-- Backup Job List -->
+        <div class="card">
+            <div class="card-header">
+                Backup Jobs List
+            </div>
+            <ul id="backup-job-list" class="list-group list-group-flush">
+                <!-- Placeholder when no jobs are present -->
+                <li class="list-group-item text-center text-muted" id="no-jobs-placeholder">No backup jobs found. Create one to get started!</li>
+            </ul>
+        </div>
+
+        <!-- New Job Button -->
+        <button id="new-job-button" class="btn btn-primary mt-4">New Job</button>
+    </div>
+
+    <!-- Bootstrap JS (optional) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            const jobList = document.getElementById('backup-job-list');
+            const noJobsPlaceholder = document.getElementById('no-jobs-placeholder');
+
+            // Fetch backup jobs from the backend
+            async function fetchJobs() {
+                try {
+                    const response = await fetch('http://localhost:8080/api/backup/jobs');
+                    const jobs = await response.json();
+                    renderJobs(jobs);
+                } catch (error) {
+                    console.error('Failed to fetch jobs:', error);
+                }
+            }
+
+            // Render jobs into the job list
+            function renderJobs(jobs) {
+                // Clear existing list items (but not the placeholder)
+                jobList.innerHTML = '';
+
+                if (jobs.length === 0) {
+                    // Show placeholder when no jobs exist
+                    jobList.appendChild(noJobsPlaceholder);
+                } else {
+                    jobs.forEach(job => {
+                        const jobItem = document.createElement('li');
+                        jobItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+
+                        // Job description
+                        const jobDescription = document.createElement('span');
+                        jobDescription.textContent = `${job.jobName} (Source: ${job.sourceDirectory}, Destination: ${job.destinationDirectory})`;
+                        jobItem.appendChild(jobDescription);
+
+                        // Button group (Edit/Delete)
+                        const buttonGroup = document.createElement('div');
+
+                        // Edit Button
+                        const editButton = document.createElement('button');
+                        editButton.className = 'btn btn-sm btn-warning me-2';
+                        editButton.textContent = 'Edit';
+                        editButton.onclick = () => editJob(job.id);
+                        buttonGroup.appendChild(editButton);
+
+                        // Delete Button
+                        const deleteButton = document.createElement('button');
+                        deleteButton.className = 'btn btn-sm btn-danger';
+                        deleteButton.textContent = 'Delete';
+                        deleteButton.onclick = () => deleteJob(job.id);
+                        buttonGroup.appendChild(deleteButton);
+
+                        // Append the button group to the job item
+                        jobItem.appendChild(buttonGroup);
+
+                        // Append the job item to the list
+                        jobList.appendChild(jobItem);
+                    });
+                }
+            }
+
+            // Edit job function (redirect to newJob.html with job ID)
+            function editJob(jobId) {
+                window.location.href = `newJob.html?jobId=${jobId}`;
+            }
+
+            // Delete job function
+            async function deleteJob(jobId) {
+                try {
+                    await fetch(`http://localhost:8080/api/backup/jobs/${jobId}`, {
+                        method: 'DELETE'
+                    });
+                    alert('Job deleted successfully');
+                    fetchJobs(); // Refresh the job list
+                } catch (error) {
+                    console.error('Failed to delete job:', error);
+                }
+            }
+
+            // Handle "New Job" button click
+            document.getElementById('new-job-button').addEventListener('click', () => {
+                window.location.href = 'newJob.html';
+            });
+
+            // Fetch and display the jobs on page load
+            fetchJobs();
+        });
+    </script>
+</body>
+</html>
